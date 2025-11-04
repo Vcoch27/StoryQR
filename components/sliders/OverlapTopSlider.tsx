@@ -17,7 +17,8 @@ export default function OverlapTopSlider({ media, title, price, features }: Slid
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const detailsRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
-  const allMedia = [...(media.videos || []), ...(media.images || [])];
+  // Hiển thị hình ảnh trước, sau đó mới đến video
+  const allMedia = [...(media.images || []), ...(media.videos || [])];
 
   const isVideo = (url: string) => url.match(/\.(mp4|webm|ogg)$/i);
 
@@ -146,7 +147,10 @@ export default function OverlapTopSlider({ media, title, price, features }: Slid
               >
                 {isVideo(url) ? (
                   <video
-                    controls
+                    autoPlay
+                    muted
+                    loop
+                    controls={false}
                     className="w-full h-full object-cover"
                     playsInline
                   >
