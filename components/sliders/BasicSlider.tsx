@@ -11,7 +11,25 @@ export default function BasicSlider({ media }: BasicSliderProps) {
   const allMedia = [...(media.videos || []), ...(media.images || [])];
   const [activeIndex, setActiveIndex] = useState(0);
 
+  // Check if URL is a video based on extension only (not Drive detection)
   const isVideo = (url: string) => url.match(/\.(mp4|webm|ogg)$/i);
+
+  // Check if it's from videos array (more reliable than extension)
+  const isFromVideoArray = (url: string) => media.videos?.includes(url) || false;
+
+  const isGoogleDrive = (url: string) => url.includes('drive.google.com');
+
+  const getGoogleDriveEmbedUrl = (url: string): string | null => {
+    const fileMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (fileMatch) {
+      return `https://drive.google.com/file/d/${fileMatch[1]}/preview`;
+    }
+    const idMatch = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (idMatch) {
+      return `https://drive.google.com/file/d/${idMatch[1]}/preview`;
+    }
+    return null;
+  };
 
   // Xử lý tự động chuyển slide khi video kết thúc
   const handleVideoEnded = () => {
@@ -37,20 +55,34 @@ export default function BasicSlider({ media }: BasicSliderProps) {
       {allMedia.map((url, idx) => (
         <div
           key={idx}
-          className={`absolute inset-0 transition-opacity duration-500 ${activeIndex === idx ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}
+          className={`absolute inset-0 transition-opacity duration-500 ${
+            activeIndex === idx ? 'opacity-100 z-10' : 'opacity-0 z-0'
+          }`}
         >
-          {isVideo(url) ? (
-            <video
-              muted
-              autoPlay
-              controls={false}
-              playsInline
-              className="w-full h-full object-contain bg-black"
-              onEnded={activeIndex === idx ? handleVideoEnded : undefined}
-            >
-              <source src={url} type="video/mp4" />
-            </video>
+          {isFromVideoArray(url) ? (
+            // It's a video (from videos array)
+            isGoogleDrive(url) ? (
+              <iframe
+                src={getGoogleDriveEmbedUrl(url) || url}
+                className="w-full h-full"
+                allow="autoplay; encrypted-media"
+                allowFullScreen
+                style={{ border: 'none' }}
+              />
+            ) : (
+              <video
+                muted
+                autoPlay
+                controls={false}
+                playsInline
+                className="w-full h-full object-contain bg-black"
+                onEnded={activeIndex === idx ? handleVideoEnded : undefined}
+              >
+                <source src={url} type="video/mp4" />
+              </video>
+            )
           ) : (
+            // It's an image
             <img
               src={url}
               alt={`Slide ${idx + 1}`}
@@ -84,7 +116,9 @@ export default function BasicSlider({ media }: BasicSliderProps) {
           <button
             key={idx}
             onClick={() => setActiveIndex(idx)}
-            className={`w-3 h-3 rounded-full border border-white ${activeIndex === idx ? 'bg-green-400' : 'bg-white/30'}`}
+            className={`w-3 h-3 rounded-full border border-white ${
+              activeIndex === idx ? 'bg-green-400' : 'bg-white/30'
+            }`}
             aria-label={`Go to slide ${idx + 1}`}
           />
         ))}
